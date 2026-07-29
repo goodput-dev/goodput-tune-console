@@ -1,0 +1,15 @@
+---
+import AppShell from "../layouts/AppShell.astro";
+---
+<AppShell title="Endpoints" active="endpoints">
+  <span class="eyebrow">Inference</span>
+  <h1 class="page-title">Zero idle GPUs.</h1>
+  <p class="lede">Blended, dedicated scale-to-zero, and custom inference share one OpenAI-compatible contract.</p>
+  <div class="card empty"><div class="orb">0</div><h2>Everything is scaled down</h2><p>Your API routes remain stable. Capacity wakes only when demand or a warm intent arrives.</p><button class="button">Create endpoint</button></div>
+</AppShell>
+<style>
+  .empty { display: grid; justify-items: center; text-align: center; padding: 4rem 1rem; margin-top: 2rem; }
+  .orb { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%; background: var(--green-soft); color: var(--green); font: 600 1.5rem "Manrope"; }
+  h2 { margin-bottom: 0; }
+  p { color: var(--muted); max-width: 31rem; }
+</style>

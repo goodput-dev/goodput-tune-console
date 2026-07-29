@@ -1,0 +1,29 @@
+---
+import UploadPanel from "../components/UploadPanel.vue";
+import AppShell from "../layouts/AppShell.astro";
+---
+<AppShell title="Data" active="data">
+  <span class="eyebrow">Data assets</span>
+  <h1 class="page-title">Your data, versioned.</h1>
+  <p class="lede">Upload a complete training or evaluation set, or start from a seed and generate a reviewable derivative.</p>
+  <div class="layout">
+    <UploadPanel client:load />
+    <aside class="card">
+      <span class="eyebrow">Contract</span>
+      <h2>Nothing is overwritten</h2>
+      <p>Original uploads, generated derivatives, validation reports, and provenance remain independently addressable.</p>
+      <ul>
+        <li>Multipart resume after refresh</li>
+        <li>Independent train and eval scopes</li>
+        <li>Content-hash pinned runs</li>
+      </ul>
+    </aside>
+  </div>
+</AppShell>
+<style>
+  .layout { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, .7fr); gap: 1rem; margin-top: 2rem; align-items: start; }
+  aside h2 { font: 600 1.15rem "Manrope"; }
+  aside p, li { color: var(--muted); font-size: .85rem; line-height: 1.55; }
+  ul { padding-left: 1.1rem; }
+  @media (max-width: 850px) { .layout { grid-template-columns: 1fr; } }
+</style>

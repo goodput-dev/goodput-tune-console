@@ -1,0 +1,21 @@
+---
+import AppShell from "../layouts/AppShell.astro";
+---
+<AppShell title="Evaluations" active="evaluations">
+  <span class="eyebrow">Quality gates</span>
+  <h1 class="page-title">Prove every fine-tune.</h1>
+  <p class="lede">Run a user-authored suite or expand a seed, then compare candidate and baseline under a blinded, reproducible gate.</p>
+  <div class="grid evals">
+    <article class="card"><span class="pill">Pass</span><h2>Support accuracy v4</h2><strong>61.2% candidate win rate</strong><p>No critical regressions · 420 cases · $1.84</p></article>
+    <article class="card"><span class="pill paused">In progress</span><h2>Tool-call integrity</h2><strong>218 / 420 cases</strong><div class="progress"><span style="width:52%"></span></div><p>Reconnectable from event 01K2…</p></article>
+  </div>
+</AppShell>
+<style>
+  .evals { grid-template-columns: repeat(2, 1fr); margin-top: 2rem; }
+  article { display: grid; gap: .75rem; }
+  article h2, article p { margin: 0; }
+  article h2 { font: 600 1.1rem "Manrope"; }
+  article p { color: var(--muted); font-size: .82rem; }
+  .paused::before { background: var(--amber); }
+  @media (max-width: 700px) { .evals { grid-template-columns: 1fr; } }
+</style>

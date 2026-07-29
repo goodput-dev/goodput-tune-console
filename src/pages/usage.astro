@@ -1,0 +1,19 @@
+---
+import AppShell from "../layouts/AppShell.astro";
+---
+<AppShell title="Usage" active="usage">
+  <span class="eyebrow">Stripe metering</span>
+  <h1 class="page-title">Every unit accounted for.</h1>
+  <p class="lede">Raw usage, delivered meter events, and invoice projections reconcile without hiding delivery lag.</p>
+  <div class="grid usage">
+    <div class="card"><span class="muted">Current period</span><strong class="metric">$18.42</strong><div class="progress"><span style="width:18%"></span></div><small>$81.58 remaining before limit</small></div>
+    <div class="card"><span class="muted">Meter delivery</span><strong class="metric">100%</strong><small>Last Stripe acknowledgement 12s ago</small></div>
+    <div class="card"><span class="muted">Compute avoided</span><strong class="metric">93.6h</strong><small>scale-to-zero this period</small></div>
+  </div>
+</AppShell>
+<style>
+  .usage { grid-template-columns: 1.5fr 1fr 1fr; margin-top: 2rem; }
+  .usage .card { display: grid; gap: .7rem; }
+  small { color: var(--muted); }
+  @media (max-width: 800px) { .usage { grid-template-columns: 1fr; } }
+</style>
