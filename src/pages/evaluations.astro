@@ -5,17 +5,43 @@ import AppShell from "../layouts/AppShell.astro";
   <span class="eyebrow">Quality gates</span>
   <h1 class="page-title">Prove every fine-tune.</h1>
   <p class="lede">Run a user-authored suite or expand a seed, then compare candidate and baseline under a blinded, reproducible gate.</p>
-  <div class="grid evals">
-    <article class="card"><span class="pill">Pass</span><h2>Support accuracy v4</h2><strong>61.2% candidate win rate</strong><p>No critical regressions · 420 cases · $1.84</p></article>
-    <article class="card"><span class="pill paused">In progress</span><h2>Tool-call integrity</h2><strong>218 / 420 cases</strong><div class="progress"><span style="width:52%"></span></div><p>Reconnectable from event 01K2…</p></article>
+
+  <!--
+    No fabricated results here. The evaluation gate is specified in
+    docs/learning-loop.md but the API has no evaluation routes yet, so there is
+    nothing to read. Showing invented win rates would make an unbuilt feature
+    look shipped — and a quality gate is exactly the surface where a number
+    that isn't real does the most damage.
+  -->
+  <div class="card pending">
+    <div class="orb">◷</div>
+    <h2>Evaluation runs are not available yet</h2>
+    <p>
+      Upload an evaluation suite or seed on the <a href="/data">Data</a> page. Once the
+      evaluation API lands, blinded candidate-versus-baseline gates and their
+      pass / fail / inconclusive verdicts appear here.
+    </p>
   </div>
+
+  <section class="contract">
+    <h2>What the gate will guarantee</h2>
+    <ul>
+      <li>Blinded comparison — the judge never learns which output is the candidate.</li>
+      <li>Three outcomes, not two: <code>pass</code>, <code>fail</code>, <code>inconclusive</code>. Only <code>pass</code> enables deployment or publishing.</li>
+      <li>Reproducible from the recorded intent: same inputs, same template revision, same verdict.</li>
+      <li>Resumable — progress is an append-only event stream, not a percentage.</li>
+    </ul>
+  </section>
 </AppShell>
+
 <style>
-  .evals { grid-template-columns: repeat(2, 1fr); margin-top: 2rem; }
-  article { display: grid; gap: .75rem; }
-  article h2, article p { margin: 0; }
-  article h2 { font: 600 1.1rem "Manrope"; }
-  article p { color: var(--muted); font-size: .82rem; }
-  .paused::before { background: var(--amber); }
-  @media (max-width: 700px) { .evals { grid-template-columns: 1fr; } }
+  .pending { display: grid; justify-items: center; text-align: center; gap: .9rem; padding: 3.5rem 1rem; margin-top: 2rem; }
+  .orb { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%; background: var(--green-soft); color: var(--green); font: 600 1.5rem "Manrope"; }
+  .pending h2 { margin: 0; font: 600 1.15rem "Manrope"; }
+  .pending p { color: var(--muted); max-width: 34rem; margin: 0; line-height: 1.6; }
+  .contract { margin-top: 3rem; }
+  .contract h2 { font: 600 1.15rem "Manrope"; margin-bottom: .8rem; }
+  .contract ul { padding-left: 1.1rem; display: grid; gap: .5rem; }
+  .contract li { color: var(--muted); font-size: .87rem; line-height: 1.55; max-width: 64ch; }
+  code { background: var(--panel-raised); border-radius: 4px; padding: .1rem .35rem; font-size: .85em; }
 </style>

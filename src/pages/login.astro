@@ -1,0 +1,153 @@
+---
+import "../styles/global.css";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="description" content="Sign in to Onrup" />
+    <title>Sign in · Onrup</title>
+  </head>
+  <body>
+    <main class="auth">
+      <a class="brand" href="/"><span>O</span> onrup</a>
+      <h1>Sign in</h1>
+      <p class="lede">We'll email you a single-use link. No password to lose.</p>
+
+      <form id="magic-link-form">
+        <label>
+          Email
+          <input
+            id="email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            required
+            placeholder="you@company.com"
+          />
+        </label>
+        <button class="button" type="submit" id="submit">Email me a link</button>
+      </form>
+
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+
+      <details>
+        <summary>Have a code already?</summary>
+        <form id="code-form">
+          <label>
+            Sign-in code
+            <input id="code" name="code" type="text" autocomplete="one-time-code" required />
+          </label>
+          <button class="button secondary" type="submit">Sign in with code</button>
+        </form>
+      </details>
+    </main>
+
+    <script>
+      import {baseUrl, saveSession, isSignedIn} from "../lib/session";
+
+      const params = new URLSearchParams(window.location.search);
+      const next = params.get("next") ?? "/";
+
+      // Already signed in — nothing to do here.
+      if (isSignedIn()) window.location.replace(next);
+
+      const statusEl = document.getElementById("status")!;
+      const emailEl = document.getElementById("email") as HTMLInputElement;
+      const codeEl = document.getElementById("code") as HTMLInputElement;
+      const submitEl = document.getElementById("submit") as HTMLButtonElement;
+
+      function setStatus(message: string, kind: "ok" | "error" | "" = "") {
+        statusEl.textContent = message;
+        statusEl.className = `status ${kind}`;
+      }
+
+      document.getElementById("magic-link-form")!.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const email = emailEl.value.trim();
+        if (!email) return;
+
+        submitEl.disabled = true;
+        setStatus("Sending…");
+        try {
+          const response = await fetch(`${baseUrl}/v1/auth/magic-link`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({email}),
+          });
+          // The API answers 204 whether or not the address is registered, so
+          // this page must not reveal which it was — saying "no such account"
+          // here would hand back the account enumeration the API is careful to
+          // withhold.
+          if (!response.ok && response.status !== 204) {
+            throw new Error(`Request failed (${response.status})`);
+          }
+          setStatus(
+            `If ${email} has an Onrup account, a sign-in link is on its way. It expires in 10 minutes.`,
+            "ok",
+          );
+        } catch (error) {
+          setStatus(
+            error instanceof Error ? error.message : "Could not reach the API",
+            "error",
+          );
+        } finally {
+          submitEl.disabled = false;
+        }
+      });
+
+      document.getElementById("code-form")!.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const email = emailEl.value.trim();
+        const code = codeEl.value.trim();
+        if (!email) {
+          setStatus("Enter the email address you requested the code for.", "error");
+          return;
+        }
+
+        setStatus("Signing in…");
+        try {
+          const response = await fetch(`${baseUrl}/v1/auth/exchange`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({email, code}),
+          });
+          if (!response.ok) {
+            const body = await response.json().catch(() => null);
+            throw new Error(body?.error?.message ?? "That code is not valid.");
+          }
+          saveSession(await response.json());
+          window.location.replace(next);
+        } catch (error) {
+          setStatus(error instanceof Error ? error.message : "Sign-in failed", "error");
+        }
+      });
+    </script>
+
+    <style>
+      .auth {
+        width: min(420px, calc(100% - 3rem));
+        margin: 0 auto;
+        padding: 5rem 0;
+        display: grid;
+        gap: 0.9rem;
+      }
+      .brand { display: flex; align-items: center; gap: .65rem; font: 600 1.05rem "Manrope"; margin-bottom: 2rem; }
+      .brand span { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 7px; background: var(--green); color: #13170e; }
+      h1 { margin: 0; font: 600 1.7rem "Manrope"; }
+      .lede { color: var(--muted); margin: 0 0 1rem; }
+      form { display: grid; gap: .9rem; }
+      label { display: grid; gap: .4rem; color: var(--muted); font-size: .8rem; }
+      input { border: 1px solid var(--line); border-radius: 8px; padding: .78rem; background: #0c1014; color: var(--text); font: inherit; }
+      input:focus { outline: 2px solid var(--green); outline-offset: 1px; }
+      .status { min-height: 1.2rem; font-size: .85rem; color: var(--muted); }
+      .status.ok { color: var(--green); }
+      .status.error { color: #ff8080; }
+      details { margin-top: 1.4rem; border-top: 1px solid var(--line); padding-top: 1rem; }
+      summary { color: var(--muted); font-size: .85rem; cursor: pointer; }
+      details form { margin-top: .9rem; }
+    </style>
+  </body>
+</html>

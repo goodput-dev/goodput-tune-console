@@ -5,15 +5,79 @@ import AppShell from "../layouts/AppShell.astro";
   <span class="eyebrow">Stripe metering</span>
   <h1 class="page-title">Every unit accounted for.</h1>
   <p class="lede">Raw usage, delivered meter events, and invoice projections reconcile without hiding delivery lag.</p>
-  <div class="grid usage">
-    <div class="card"><span class="muted">Current period</span><strong class="metric">$18.42</strong><div class="progress"><span style="width:18%"></span></div><small>$81.58 remaining before limit</small></div>
-    <div class="card"><span class="muted">Meter delivery</span><strong class="metric">100%</strong><small>Last Stripe acknowledgement 12s ago</small></div>
-    <div class="card"><span class="muted">Compute avoided</span><strong class="metric">93.6h</strong><small>scale-to-zero this period</small></div>
+
+  <div class="grid usage" id="usage-grid">
+    <div class="card">
+      <span class="muted">Current period</span>
+      <strong class="metric" id="settled">—</strong>
+      <div class="progress"><span id="limit-bar" style="width:0%"></span></div>
+      <small id="remaining">Loading…</small>
+    </div>
+    <div class="card">
+      <span class="muted">Reserved</span>
+      <strong class="metric" id="reserved">—</strong>
+      <small>held by open cost authorizations</small>
+    </div>
+    <div class="card">
+      <span class="muted">Meter delivery</span>
+      <strong class="metric" id="delivery">—</strong>
+      <small id="delivery-note">Loading…</small>
+    </div>
   </div>
+
+  <p class="error" id="error" hidden></p>
+
+  <p class="footnote">
+    Figures cover a trailing 30-day window and count both settled spend and
+    open reservations, which is what the API checks a new job against.
+    Undelivered meter events are shown rather than hidden — a figure is not
+    final until Stripe has acknowledged it.
+  </p>
 </AppShell>
+
+<script>
+  import {getEntitlement, getUsage} from "../lib/api";
+
+  const money = (cents: number) =>
+    new Intl.NumberFormat(undefined, {style: "currency", currency: "USD"}).format(
+      cents / 100,
+    );
+
+  void (async () => {
+    try {
+      const [usage, entitlement] = await Promise.all([getUsage(), getEntitlement()]);
+
+      document.getElementById("settled")!.textContent = money(usage.settled_cents);
+      document.getElementById("reserved")!.textContent = money(usage.reserved_cents);
+
+      const committed = usage.settled_cents + usage.reserved_cents;
+      const limit = entitlement.spend_limit_cents;
+      const pct = limit > 0 ? Math.min(100, Math.round((committed / limit) * 100)) : 0;
+      document.getElementById("limit-bar")!.style.width = `${pct}%`;
+      document.getElementById("remaining")!.textContent =
+        limit > 0
+          ? `${money(entitlement.available_cents)} remaining of a ${money(limit)} limit`
+          : "No spend limit on this plan — compute is not enabled";
+
+      const pending = usage.pending_meter_events;
+      document.getElementById("delivery")!.textContent = pending === 0 ? "Current" : "Settling";
+      document.getElementById("delivery-note")!.textContent =
+        pending === 0
+          ? "every recorded usage event has been acknowledged by Stripe"
+          : `${pending} event${pending === 1 ? "" : "s"} recorded and awaiting Stripe`;
+    } catch (error) {
+      const el = document.getElementById("error")!;
+      el.textContent = error instanceof Error ? error.message : "Could not load usage";
+      el.hidden = false;
+    }
+  })();
+</script>
+
 <style>
   .usage { grid-template-columns: 1.5fr 1fr 1fr; margin-top: 2rem; }
   .usage .card { display: grid; gap: .7rem; }
   small { color: var(--muted); }
+  .error { color: #ff8080; margin-top: 1.2rem; font-size: .88rem; }
+  .footnote { color: var(--muted); font-size: .8rem; line-height: 1.6; margin-top: 2rem; max-width: 62ch; }
   @media (max-width: 800px) { .usage { grid-template-columns: 1fr; } }
 </style>

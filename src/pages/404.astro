@@ -1,0 +1,28 @@
+---
+import "../styles/global.css";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Not found · Onrup</title>
+  </head>
+  <body>
+    <main class="notfound">
+      <a class="brand" href="/"><span>O</span> onrup</a>
+      <h1>Not found</h1>
+      <p>That page doesn't exist. This is a static console, so there is no client-side router to recover an unknown path.</p>
+      <a class="button" href="/">Back to the workspace</a>
+    </main>
+
+    <style>
+      .notfound { width: min(420px, calc(100% - 3rem)); margin: 0 auto; padding: 6rem 0; display: grid; gap: 1rem; justify-items: start; }
+      .brand { display: flex; align-items: center; gap: .65rem; font: 600 1.05rem "Manrope"; margin-bottom: 1.5rem; }
+      .brand span { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 7px; background: var(--green); color: #13170e; }
+      h1 { margin: 0; font: 600 1.7rem "Manrope"; }
+      p { color: var(--muted); margin: 0; line-height: 1.6; }
+    </style>
+  </body>
+</html>

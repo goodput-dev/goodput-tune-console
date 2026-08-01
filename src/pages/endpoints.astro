@@ -5,11 +5,48 @@ import AppShell from "../layouts/AppShell.astro";
   <span class="eyebrow">Inference</span>
   <h1 class="page-title">Zero idle GPUs.</h1>
   <p class="lede">Blended, dedicated scale-to-zero, and custom inference share one OpenAI-compatible contract.</p>
-  <div class="card empty"><div class="orb">0</div><h2>Everything is scaled down</h2><p>Your API routes remain stable. Capacity wakes only when demand or a warm intent arrives.</p><button class="button">Create endpoint</button></div>
+
+  <!--
+    The previous version showed "Everything is scaled down" with a Create
+    endpoint button. Both were fiction: the API has no deployment routes, so
+    there was nothing to scale down and the button had nowhere to post. A
+    control that silently does nothing is worse than one that isn't there.
+  -->
+  <div class="card pending">
+    <div class="orb">◷</div>
+    <h2>Endpoints are not available yet</h2>
+    <p>
+      Serving is specified in <code>docs/serving.md</code> but the deployment API is
+      not built. When it lands, your endpoints and their scale-to-zero state
+      appear here under a stable route that does not change as capacity moves.
+    </p>
+  </div>
+
+  <section class="contract">
+    <h2>The three products, one contract</h2>
+    <ul>
+      <li><strong>Shared</strong> — requests are placed on compatible pooled capacity.</li>
+      <li><strong>Dedicated</strong> — tenant-isolated warm or scale-to-zero replicas.</li>
+      <li><strong>Custom</strong> — your runtime, quantization, adapter, and provider constraints under a validated template.</li>
+    </ul>
+    <p class="note">
+      A cold endpoint gets a bounded queue and an explicit retry contract. It
+      never silently keeps a GPU warm to hide a cold start — you would be paying
+      for that.
+    </p>
+  </section>
 </AppShell>
+
 <style>
-  .empty { display: grid; justify-items: center; text-align: center; padding: 4rem 1rem; margin-top: 2rem; }
+  .pending { display: grid; justify-items: center; text-align: center; gap: .9rem; padding: 3.5rem 1rem; margin-top: 2rem; }
   .orb { display: grid; place-items: center; width: 3.5rem; height: 3.5rem; border-radius: 50%; background: var(--green-soft); color: var(--green); font: 600 1.5rem "Manrope"; }
-  h2 { margin-bottom: 0; }
-  p { color: var(--muted); max-width: 31rem; }
+  .pending h2 { margin: 0; font: 600 1.15rem "Manrope"; }
+  .pending p { color: var(--muted); max-width: 34rem; margin: 0; line-height: 1.6; }
+  .contract { margin-top: 3rem; }
+  .contract h2 { font: 600 1.15rem "Manrope"; margin-bottom: .8rem; }
+  .contract ul { padding-left: 1.1rem; display: grid; gap: .5rem; }
+  .contract li { color: var(--muted); font-size: .87rem; line-height: 1.55; max-width: 64ch; }
+  .contract li strong { color: var(--text); }
+  .note { color: var(--muted); font-size: .82rem; line-height: 1.6; max-width: 62ch; margin-top: 1.2rem; }
+  code { background: var(--panel-raised); border-radius: 4px; padding: .1rem .35rem; font-size: .85em; }
 </style>

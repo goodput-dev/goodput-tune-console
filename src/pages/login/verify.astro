@@ -1,0 +1,83 @@
+---
+import "../../styles/global.css";
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width" />
+    <!-- The URL carries a single-use sign-in code. Keep it out of referrers
+         and out of search indexes. -->
+    <meta name="referrer" content="no-referrer" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Signing in · Onrup</title>
+  </head>
+  <body>
+    <main class="auth">
+      <a class="brand" href="/"><span>O</span> onrup</a>
+      <h1 id="heading">Signing you in…</h1>
+      <p class="status" id="status" role="status" aria-live="polite">
+        Exchanging your sign-in link.
+      </p>
+      <p id="fallback" hidden>
+        <a class="button secondary" href="/login">Request a new link</a>
+      </p>
+    </main>
+
+    <script>
+      import {baseUrl, saveSession} from "../../lib/session";
+
+      const statusEl = document.getElementById("status")!;
+      const headingEl = document.getElementById("heading")!;
+      const fallbackEl = document.getElementById("fallback")!;
+
+      function fail(message: string) {
+        headingEl.textContent = "That link didn't work";
+        statusEl.textContent = message;
+        statusEl.className = "status error";
+        fallbackEl.hidden = false;
+      }
+
+      const params = new URLSearchParams(window.location.search);
+      const email = params.get("email");
+      const code = params.get("code");
+
+      if (!email || !code) {
+        fail("The link is missing its sign-in code. Request a new one.");
+      } else {
+        // Strip the code from the address bar before doing anything else, so it
+        // does not linger in browser history or get copied out of the URL bar.
+        window.history.replaceState({}, "", "/login/verify");
+
+        try {
+          const response = await fetch(`${baseUrl}/v1/auth/exchange`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify({email, code}),
+          });
+          if (!response.ok) {
+            const body = await response.json().catch(() => null);
+            throw new Error(
+              body?.error?.message ??
+                "This link has expired or was already used. Links are single-use.",
+            );
+          }
+          saveSession(await response.json());
+          window.location.replace("/");
+        } catch (error) {
+          fail(error instanceof Error ? error.message : "Sign-in failed.");
+        }
+      }
+    </script>
+
+    <style>
+      .auth { width: min(420px, calc(100% - 3rem)); margin: 0 auto; padding: 5rem 0; display: grid; gap: .9rem; }
+      .brand { display: flex; align-items: center; gap: .65rem; font: 600 1.05rem "Manrope"; margin-bottom: 2rem; }
+      .brand span { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 7px; background: var(--green); color: #13170e; }
+      h1 { margin: 0; font: 600 1.7rem "Manrope"; }
+      .status { color: var(--muted); }
+      .status.error { color: #ff8080; }
+    </style>
+  </body>
+</html>

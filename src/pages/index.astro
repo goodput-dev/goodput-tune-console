@@ -1,10 +1,5 @@
 ---
 import AppShell from "../layouts/AppShell.astro";
-const operations = [
-  {name: "Support copilot · Qwen 3 8B", stage: "Training · step 1,840 / 3,000", value: 61, state: "Running"},
-  {name: "Regression suite v4", stage: "Evaluation · case 218 / 420", value: 52, state: "Running"},
-  {name: "Product docs seed", stage: "Generation paused · batch 7 sealed", value: 36, state: "Resume"},
-];
 ---
 <AppShell title="Overview" active="overview">
   <span class="eyebrow">Workspace</span>
@@ -12,37 +7,129 @@ const operations = [
   <p class="lede">Fine-tune, prove, and serve models on compute that exists only when you need it.</p>
 
   <section class="metrics grid">
-    <div class="card"><span class="muted">Month to date</span><strong class="metric">$18.42</strong><small>of $100 spend limit</small></div>
-    <div class="card"><span class="muted">Active operations</span><strong class="metric">3</strong><small>1 safely resumable</small></div>
-    <div class="card"><span class="muted">Warm GPU hours</span><strong class="metric">0.0</strong><small>all endpoints scaled down</small></div>
-    <div class="card"><span class="muted">Latest eval gate</span><strong class="metric pass">Pass</strong><small>+8.4% over baseline</small></div>
+    <div class="card">
+      <span class="muted">Month to date</span>
+      <strong class="metric" id="spend">—</strong>
+      <small id="spend-note">Loading…</small>
+    </div>
+    <div class="card">
+      <span class="muted">Data assets</span>
+      <strong class="metric" id="asset-count">—</strong>
+      <small id="asset-note">Loading…</small>
+    </div>
+    <div class="card">
+      <span class="muted">Plan</span>
+      <strong class="metric" id="plan">—</strong>
+      <small id="plan-note">&nbsp;</small>
+    </div>
+    <div class="card">
+      <span class="muted">Resumable uploads</span>
+      <strong class="metric" id="resumable">—</strong>
+      <small>started on this device</small>
+    </div>
   </section>
 
-  <section class="section-head"><div><span class="eyebrow">Live work</span><h2>Operations</h2></div><a href="/data">New data asset →</a></section>
-  <div class="card operation-list">
-    {operations.map((operation) => (
-      <article>
-        <div><strong>{operation.name}</strong><span>{operation.stage}</span></div>
-        <div class="progress"><span style={`width:${operation.value}%`}></span></div>
-        <button class:list={["button", {secondary: operation.state !== "Resume"}]}>{operation.state}</button>
-      </article>
-    ))}
+  <section class="section-head">
+    <div><span class="eyebrow">Live work</span><h2>Data assets</h2></div>
+    <a href="/data">New data asset →</a>
+  </section>
+
+  <div class="card operation-list" id="operations">
+    <p class="muted empty">Loading…</p>
   </div>
+
+  <p class="error" id="error" hidden></p>
 </AppShell>
+
+<script>
+  import {getEntitlement, listDatasets, pendingUploads} from "../lib/api";
+
+  const money = (cents: number) =>
+    new Intl.NumberFormat(undefined, {style: "currency", currency: "USD"}).format(
+      cents / 100,
+    );
+
+  // The dataset FSM has no percentage — a state is what the server actually
+  // knows. An invented progress bar would be a projection of nothing.
+  const STATE_LABEL: Record<string, string> = {
+    Uploading: "Upload in progress",
+    Validating: "Validating",
+    ValidationFailed: "Validation failed",
+    Ready: "Ready",
+    Formatted: "Formatted",
+  };
+
+  void (async () => {
+    const list = document.getElementById("operations")!;
+    try {
+      const [entitlement, datasets] = await Promise.all([getEntitlement(), listDatasets()]);
+      const resumable = pendingUploads();
+
+      document.getElementById("spend")!.textContent = money(entitlement.settled_cents);
+      document.getElementById("spend-note")!.textContent =
+        entitlement.spend_limit_cents > 0
+          ? `of a ${money(entitlement.spend_limit_cents)} limit`
+          : "compute not enabled on this plan";
+
+      document.getElementById("asset-count")!.textContent = String(datasets.length);
+      const ready = datasets.filter((d) => d.state === "Ready" || d.state === "Formatted").length;
+      document.getElementById("asset-note")!.textContent = `${ready} ready to train on`;
+
+      document.getElementById("plan")!.textContent = entitlement.plan_name;
+      document.getElementById("plan-note")!.textContent =
+        entitlement.subscription_status ?? "no active subscription";
+
+      document.getElementById("resumable")!.textContent = String(resumable.length);
+
+      if (datasets.length === 0) {
+        list.innerHTML =
+          '<p class="muted empty">No data assets yet. <a href="/data">Upload one</a> to get started.</p>';
+        return;
+      }
+
+      list.innerHTML = "";
+      for (const dataset of datasets.slice(0, 8)) {
+        const article = document.createElement("article");
+
+        const left = document.createElement("div");
+        const name = document.createElement("strong");
+        // textContent, not innerHTML: the name comes from a user-supplied
+        // filename and must never be parsed as markup.
+        name.textContent = dataset.name;
+        const stage = document.createElement("span");
+        stage.textContent = `${STATE_LABEL[dataset.state] ?? dataset.state} · ${dataset.source_format}`;
+        left.append(name, stage);
+
+        const state = document.createElement("span");
+        state.className = dataset.state === "ValidationFailed" ? "tag bad" : "tag";
+        state.textContent = dataset.state;
+
+        article.append(left, state);
+        list.append(article);
+      }
+    } catch (error) {
+      const el = document.getElementById("error")!;
+      el.textContent = error instanceof Error ? error.message : "Could not load workspace";
+      el.hidden = false;
+      list.innerHTML = '<p class="muted empty">Unavailable.</p>';
+    }
+  })();
+</script>
 
 <style>
   .metrics { grid-template-columns: repeat(4, 1fr); margin-top: 2.2rem; }
   .metrics .card { display: grid; gap: .55rem; }
   .metrics small { color: var(--muted); }
-  .pass { color: var(--green); }
   .section-head { display: flex; justify-content: space-between; align-items: end; margin: 2.8rem 0 .9rem; }
   .section-head h2 { margin: .3rem 0 0; font: 600 1.35rem "Manrope"; }
   .section-head a { color: var(--green); font-size: .85rem; }
-  .operation-list { padding: 0; }
-  article { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(140px, 260px) 88px; align-items: center; gap: 1.4rem; padding: 1.1rem 1.25rem; border-bottom: 1px solid var(--line); }
-  article:last-child { border: 0; }
-  article > div:first-child { display: grid; gap: .25rem; }
-  article span { color: var(--muted); font-size: .78rem; }
-  @media (max-width: 920px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 620px) { .metrics { grid-template-columns: 1fr; } article { grid-template-columns: 1fr 80px; } article .progress { grid-row: 2; grid-column: 1 / -1; } }
+  .operation-list article { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .95rem 0; border-bottom: 1px solid var(--line); }
+  .operation-list article:last-child { border-bottom: 0; }
+  .operation-list div { display: grid; gap: .25rem; min-width: 0; }
+  .operation-list span { color: var(--muted); font-size: .8rem; }
+  .tag { border: 1px solid var(--line); border-radius: 999px; padding: .25rem .6rem; font-size: .75rem; flex: none; }
+  .tag.bad { color: #ff8080; border-color: #5a2a2a; }
+  .empty { padding: 1.2rem 0; margin: 0; }
+  .error { color: #ff8080; margin-top: 1.2rem; font-size: .88rem; }
+  @media (max-width: 900px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
 </style>

@@ -33,18 +33,67 @@ const nav = [
           ))}
         </nav>
         <div class="account">
-          <span class="avatar">DR</span>
-          <div><strong>Development</strong><small>Starter plan</small></div>
+          <span class="avatar" id="account-avatar">··</span>
+          <div>
+            <strong id="account-name">Loading…</strong>
+            <small id="account-plan">&nbsp;</small>
+          </div>
+          <button class="signout" id="signout" type="button" title="Sign out">↪</button>
         </div>
       </aside>
       <main>
         <header>
-          <span class="pill">Control plane healthy</span>
-          <button class="icon" aria-label="Open command menu">⌘ K</button>
+          <span class="pill" id="api-status">Checking control plane…</span>
         </header>
         <div class="content"><slot /></div>
       </main>
     </div>
+
+    <script>
+      import {requireSession, signOut, baseUrl} from "../lib/session";
+      import {getMe, getEntitlement} from "../lib/api";
+
+      // Every page behind the shell needs a session. Bail out before any
+      // request so an expired session lands on the login page rather than a
+      // wall of 401s.
+      if (requireSession()) {
+        document.getElementById("signout")!.addEventListener("click", () => {
+          void signOut();
+        });
+
+        const nameEl = document.getElementById("account-name")!;
+        const planEl = document.getElementById("account-plan")!;
+        const avatarEl = document.getElementById("account-avatar")!;
+
+        void (async () => {
+          try {
+            const [me, entitlement] = await Promise.all([getMe(), getEntitlement()]);
+            const label = me.display_name || me.email;
+            nameEl.textContent = label;
+            avatarEl.textContent = label.slice(0, 2).toUpperCase();
+            planEl.textContent = entitlement.plan_name;
+          } catch {
+            // requireSession already covers the unauthenticated case, so this
+            // is a transport failure. Say so instead of showing a stale name.
+            nameEl.textContent = "Unavailable";
+            planEl.textContent = "";
+          }
+        })();
+
+        // Report what the control plane actually says rather than asserting
+        // health from a hardcoded string.
+        const statusEl = document.getElementById("api-status")!;
+        void fetch(`${baseUrl}/readyz`)
+          .then((r) => {
+            statusEl.textContent = r.ok ? "Control plane healthy" : "Control plane degraded";
+            statusEl.classList.toggle("bad", !r.ok);
+          })
+          .catch(() => {
+            statusEl.textContent = "Control plane unreachable";
+            statusEl.classList.add("bad");
+          });
+      }
+    </script>
   </body>
 </html>
 
@@ -57,12 +106,15 @@ const nav = [
   nav a { color: var(--muted); border-radius: 8px; padding: .72rem .75rem; font-size: .9rem; }
   nav a:hover, nav a.active { color: var(--text); background: var(--panel-raised); }
   .account { margin-top: auto; display: flex; align-items: center; gap: .7rem; padding: .7rem .45rem; border-top: 1px solid var(--line); }
-  .account div { display: grid; font-size: .8rem; }
+  .account div { display: grid; font-size: .8rem; min-width: 0; }
+  .account strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .account small { color: var(--muted); }
-  .avatar { display: grid; place-items: center; width: 2rem; height: 2rem; background: #252d34; border-radius: 50%; font-size: .7rem; }
+  .avatar { display: grid; place-items: center; width: 2rem; height: 2rem; background: #252d34; border-radius: 50%; font-size: .7rem; flex: none; }
+  .signout { margin-left: auto; background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 1rem; padding: .2rem .3rem; }
+  .signout:hover { color: var(--text); }
   main { min-width: 0; }
   header { height: 64px; display: flex; justify-content: flex-end; align-items: center; gap: .7rem; padding: 0 2rem; border-bottom: 1px solid var(--line); }
-  .icon { background: var(--panel); color: var(--muted); border: 1px solid var(--line); border-radius: 7px; padding: .38rem .55rem; }
+  .pill.bad { color: #ff8080; border-color: #5a2a2a; }
   .content { width: min(1180px, calc(100% - 3rem)); margin: 0 auto; padding: 3rem 0 5rem; }
   @media (max-width: 760px) {
     .shell { display: block; }
