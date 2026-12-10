@@ -10,11 +10,15 @@
   },
   "dependencies": {
     "@astrojs/vue": "7.0.1",
-    "astro": "7.1.5",
-    "vue": "3.5.40"
+    "astro": "^7.4.7",
+    "vue": "^3.5.42"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.4",
     "typescript": "6.0.3"
+  },
+  "overrides": {
+    "css-what": "^8.1.0",
+    "fast-uri": "^3.1.9"
   }
 }
