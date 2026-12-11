@@ -59,4 +59,4 @@ Archived. Issues and pull requests are not being taken here; see
 [console-goodput-dev](https://github.com/goodput-dev/console-goodput-dev) for
 the current console.
 
-© Goodput
+MIT, © Goodput. See [LICENSE](LICENSE).
